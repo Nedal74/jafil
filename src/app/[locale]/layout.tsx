@@ -16,6 +16,8 @@ import { getDictionary } from "@/lib/i18n/dictionaries";
 import { getPropertyTypes } from "@/lib/public-data";
 import { readSetting } from "@/lib/settings";
 
+const GOOGLE_SITE_VERIFICATION = "8yogmpF2sbNpkqLjNSoVHisFTms_oWNM8SkaLgH1I1o";
+
 export const dynamic = "force-dynamic";
 
 export const viewport: Viewport = { themeColor: "#192F49", width: "device-width", initialScale: 1 };
@@ -31,7 +33,6 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
     description: pick(seo, "description", locale),
     applicationName: title,
     icons: { icon: "/brand/logo-navy.png", apple: "/brand/logo-navy.png" },
-    verification: seo.searchConsoleVerification ? { google: seo.searchConsoleVerification } : undefined,
     robots: seo.indexingEnabled ? undefined : { index: false, follow: false },
     openGraph: { siteName: title, images: seo.ogImageUrl ? [{ url: seo.ogImageUrl }] : undefined },
   };
@@ -41,16 +42,21 @@ export default async function LocaleLayout({ children, params }: { children: Rea
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   const t = getDictionary(locale);
-  const [contact, google, assistant, types] = await Promise.all([
+  const [contact, google, assistant, types, seo] = await Promise.all([
     readSetting("contact"),
     readSetting("google"),
     readSetting("assistant"),
     getPropertyTypes(),
+    readSetting("seo"),
   ]);
 
   return (
     <html lang={locale} dir={dir(locale)}>
       <head>
+        <meta name="google-site-verification" content={GOOGLE_SITE_VERIFICATION} />
+        {seo.searchConsoleVerification && seo.searchConsoleVerification !== GOOGLE_SITE_VERIFICATION && (
+          <meta name="google-site-verification" content={seo.searchConsoleVerification} />
+        )}
         <Analytics ga4={google.ga4MeasurementId} gtm={google.gtmContainerId} />
       </head>
       <body className="flex min-h-dvh flex-col">
