@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 
 import { AssistantWidget } from "@/components/site/AssistantWidget";
 import { Analytics } from "@/components/site/Analytics";
+import { VisitTracker } from "@/components/site/VisitTracker";
 import { ConsentBanner } from "@/components/site/ConsentBanner";
 import { FloatingWhatsApp } from "@/components/site/FloatingWhatsApp";
 import { whatsappLink } from "@/lib/phone";
@@ -79,9 +80,8 @@ export default async function LocaleLayout({ children, params }: { children: Rea
             label={locale === "ar" ? "تواصل معنا عبر واتساب" : "Chat with us on WhatsApp"}
           />
         )}
-        {(google.ga4MeasurementId || google.gtmContainerId) && (
-          <ConsentBanner text={t.consent.text} accept={t.consent.accept} reject={t.consent.reject} />
-        )}
+        <VisitTracker />
+        <ConsentBanner text={t.consent.text} accept={t.consent.accept} reject={t.consent.reject} />
       </body>
     </html>
   );

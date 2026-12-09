@@ -586,4 +586,13 @@ model ChatMessage {
   createdAt      DateTime         @default(now())
 
   @@index([conversationId, createdAt])
+  @@index([role, createdAt])
+}
+
+model SiteVisit {
+  id     String   @id @db.Uuid
+  day    DateTime @db.Date
+  source String
+
+  @@index([day])
 }

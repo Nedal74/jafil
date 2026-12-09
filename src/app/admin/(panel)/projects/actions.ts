@@ -7,6 +7,7 @@ import { z } from "zod";
 import { audit } from "@/lib/audit";
 import { prisma } from "@/lib/db";
 import { fail, fdObject, guarded, ok, zf } from "@/lib/admin/action";
+import { descriptionHeading } from "@/lib/projects/description";
 import { syncProjectRanges } from "@/lib/projects/sync";
 import { validateRange } from "@/lib/projects/inventory";
 import { recordSlugRedirects } from "@/lib/redirects";
@@ -61,6 +62,12 @@ const projectSchema = z
     ogImageId: zf.optText(40),
   })
   .superRefine((d, ctx) => {
+    for (const field of ["descriptionAr", "descriptionEn"] as const) {
+      const titles = d[field]?.split(/\r?\n/).filter((line) => line.match(descriptionHeading)?.[1] === "#");
+      if (titles && titles.length > 1) {
+        ctx.addIssue({ code: "custom", path: [field], message: "يمكن إضافة عنوان H1 واحد لكل لغة." });
+      }
+    }
     if (!validateRange(d.priceMin, d.priceMax)) ctx.addIssue({ code: "custom", path: ["priceMax"], message: "الحد الأعلى أقل من الأدنى" });
     if (!validateRange(d.areaMin, d.areaMax)) ctx.addIssue({ code: "custom", path: ["areaMax"], message: "الحد الأعلى أقل من الأدنى" });
     if (!validateRange(d.bedroomsMin, d.bedroomsMax)) ctx.addIssue({ code: "custom", path: ["bedroomsMax"], message: "الحد الأعلى أقل من الأدنى" });

@@ -5,6 +5,7 @@ import { useFormStatus } from "react-dom";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, Loader2, TriangleAlert } from "lucide-react";
 
+import { descriptionHeading } from "@/lib/projects/description";
 import { cn } from "@/lib/utils";
 
 export type ActionResult = { ok: boolean; message?: string; fieldErrors?: Record<string, string>; at?: number };
@@ -131,6 +132,59 @@ export function TextArea(props: BaseProps & { defaultValue?: string | null; rows
         defaultValue={props.defaultValue ?? ""}
         dir={props.dir}
         maxLength={props.maxLength}
+        aria-invalid={Boolean(error)}
+        aria-describedby={error ? `${id}-err` : undefined}
+        className="field leading-7"
+      />
+    </Wrapper>
+  );
+}
+
+export function ProjectDescriptionField({ name, label, defaultValue, dir }: BaseProps & {
+  defaultValue?: string | null;
+  dir: "rtl" | "ltr";
+}) {
+  const id = useId();
+  const ref = useRef<HTMLTextAreaElement>(null);
+  const error = useFieldError(name);
+  const [value, setValue] = useState(defaultValue ?? "");
+
+  function formatHeading(level: number) {
+    const field = ref.current;
+    if (!field) return;
+    const start = value.slice(0, field.selectionStart).lastIndexOf("\n") + 1;
+    const nextLine = value.indexOf("\n", field.selectionStart);
+    const end = nextLine === -1 ? value.length : nextLine;
+    const line = value.slice(start, end);
+    const body = line.match(descriptionHeading)?.[2] ?? line.trimStart().replace(/^#{1,3}[ \t]+/, "");
+    const prefix = level ? "#".repeat(level) + " " : "";
+    const next = value.slice(0, start) + prefix + body + value.slice(end);
+    if (next.length > field.maxLength) return;
+    setValue(next);
+    requestAnimationFrame(() => {
+      field.focus();
+      field.setSelectionRange(start + prefix.length, start + prefix.length + body.length);
+    });
+  }
+
+  return (
+    <Wrapper name={name} label={label} id={id} hint="ضع المؤشر على السطر واختر نوعه. يُستخدم H1 عنواناً رئيسياً لصفحة المشروع.">
+      <div className="mb-2 flex flex-wrap gap-2" role="group" aria-label={`تنسيق ${label}`}>
+        {[0, 1, 2, 3].map((level) => (
+          <button key={level} type="button" className="btn-outline px-2 py-1 text-xs" onClick={() => formatHeading(level)}>
+            {level ? `H${level}` : "نص عادي"}
+          </button>
+        ))}
+      </div>
+      <textarea
+        ref={ref}
+        id={id}
+        name={name}
+        dir={dir}
+        rows={7}
+        maxLength={10000}
+        value={value}
+        onChange={(event) => setValue(event.target.value)}
         aria-invalid={Boolean(error)}
         aria-describedby={error ? `${id}-err` : undefined}
         className="field leading-7"

@@ -208,7 +208,7 @@ const ar = {
     privacy: "سياسة الخصوصية",
   },
   consent: {
-    text: "نستخدم ملفات تعريف الارتباط التحليلية لتحسين تجربتك. يمكنك القبول أو الرفض.",
+    text: "نستخدم أدوات التحليل لقياس زيارات الموقع ومصادرها. يمكنك القبول أو الرفض.",
     accept: "قبول",
     reject: "رفض",
   },
@@ -458,7 +458,7 @@ const en: Dictionary = {
     privacy: "Privacy policy",
   },
   consent: {
-    text: "We use analytics cookies to improve your experience. You can accept or reject them.",
+    text: "We use analytics tools to measure website visits and where they come from. You can accept or decline.",
     accept: "Accept",
     reject: "Reject",
   },

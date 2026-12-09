@@ -21,6 +21,7 @@ export function ConsentBanner({ text, accept, reject }: { text: string; accept: 
     }
     const w = window as unknown as { gtag?: (...a: unknown[]) => void };
     w.gtag?.("consent", "update", { analytics_storage: granted ? "granted" : "denied" });
+    window.dispatchEvent(new Event("aljafil-consent-change"));
     setVisible(false);
   };
 

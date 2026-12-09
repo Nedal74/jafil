@@ -15,6 +15,7 @@ import { formatArea, formatNumber, formatPrice, formatRange } from "@/lib/format
 import { isLocale, pick, type Locale } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { whatsappLink } from "@/lib/phone";
+import { parseProjectDescription } from "@/lib/projects/description";
 import { findRedirect, getProjectBySlug, getRelatedProjects } from "@/lib/public-data";
 import { absoluteUrl, buildMetadata, jsonLdScript } from "@/lib/seo";
 import { readSetting } from "@/lib/settings";
@@ -58,6 +59,7 @@ export default async function ProjectPage({ params, searchParams }: Props) {
   const selectedUnit = p.units.find((u) => u.id === selectedUnitId && u.status !== "SOLD");
 
   const name = pick(p, "name", locale);
+  const description = parseProjectDescription(pick(p, "description", locale) || "");
   const city = pick(p, "city", locale);
   const neighborhood = pick(p, "neighborhood", locale);
   const place = [neighborhood, city].filter(Boolean).join("، ");
@@ -145,7 +147,7 @@ export default async function ProjectPage({ params, searchParams }: Props) {
             <span className="rounded-full bg-sand px-3 py-1 text-xs font-semibold text-navy-950">{t.status.sales[p.salesStatus]}</span>
             <span className="rounded-full bg-white/15 px-3 py-1 text-xs font-semibold">{t.status.construction[p.constructionStatus]}</span>
           </div>
-          <h1 className="mt-4 text-3xl font-bold sm:text-5xl">{name}</h1>
+          <h1 className="mt-4 text-3xl font-bold sm:text-5xl">{description.title ?? name}</h1>
           {place && <p className="mt-3 flex items-center gap-2 text-beige/85"><MapPin className="h-4 w-4 text-sand" aria-hidden />{place}</p>}
         </div>
       </section>
@@ -166,11 +168,15 @@ export default async function ProjectPage({ params, searchParams }: Props) {
         <div className="min-w-0 space-y-14">
           {gallery.length > 0 && <Gallery images={gallery} rtl={locale === "ar"} label={t.project.gallery} />}
 
-          {(pick(p, "summary", locale) || pick(p, "description", locale)) && (
+          {(pick(p, "summary", locale) || description.blocks.length > 0) && (
             <section aria-labelledby="overview">
               <SectionHeading id="overview" title={t.project.overview} />
               {pick(p, "summary", locale) && <p className="text-lg leading-8 text-ink">{pick(p, "summary", locale)}</p>}
-              {pick(p, "description", locale) && <div className="mt-4 whitespace-pre-line leading-8 text-muted">{pick(p, "description", locale)}</div>}
+              {description.blocks.map(({ kind, text }, index) => {
+                if (kind === "h2") return <h2 key={index} className="mb-2 mt-6 text-xl font-bold text-navy">{text}</h2>;
+                if (kind === "h3") return <h3 key={index} className="mb-2 mt-4 text-lg font-semibold text-navy">{text}</h3>;
+                return <div key={index} className="mt-4 whitespace-pre-line leading-8 text-muted">{text}</div>;
+              })}
             </section>
           )}
 

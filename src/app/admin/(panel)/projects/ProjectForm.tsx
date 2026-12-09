@@ -1,6 +1,6 @@
 import type { Media, Project, PropertyType } from "@prisma/client";
 
-import { ActionForm, Checkbox, SelectField, SubmitButton, TextArea, TextField } from "@/components/admin/forms";
+import { ActionForm, Checkbox, ProjectDescriptionField, SelectField, SubmitButton, TextArea, TextField } from "@/components/admin/forms";
 import { MediaField } from "@/components/admin/MediaField";
 import { Panel } from "@/components/admin/ui";
 import { CONSTRUCTION_LABELS, options, PUBLISH_LABELS, SALES_LABELS } from "@/lib/admin/labels";
@@ -21,8 +21,8 @@ export function ProjectForm({ project, types }: { project?: P | null; types: Pro
           <TextField name="slugEn" label="الرابط المختصر (إنجليزي)" defaultValue={v?.slugEn} dir="ltr" hint="مثال: al-narjis-floors" />
           <TextArea name="summaryAr" label="نبذة مختصرة (عربي)" defaultValue={v?.summaryAr} rows={3} maxLength={600} />
           <TextArea name="summaryEn" label="نبذة مختصرة (إنجليزي)" defaultValue={v?.summaryEn} rows={3} dir="ltr" maxLength={600} />
-          <TextArea name="descriptionAr" label="الوصف التفصيلي (عربي)" defaultValue={v?.descriptionAr} rows={7} />
-          <TextArea name="descriptionEn" label="الوصف التفصيلي (إنجليزي)" defaultValue={v?.descriptionEn} rows={7} dir="ltr" />
+          <ProjectDescriptionField name="descriptionAr" label="الوصف التفصيلي (عربي)" defaultValue={v?.descriptionAr} dir="rtl" />
+          <ProjectDescriptionField name="descriptionEn" label="الوصف التفصيلي (إنجليزي)" defaultValue={v?.descriptionEn} dir="ltr" />
         </div>
       </Panel>
 
