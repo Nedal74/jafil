@@ -334,11 +334,42 @@ model Article {
   seoTitleEn       String?
   seoDescriptionAr String?
   seoDescriptionEn String?
+  /** Set only by users holding articles.review. Publishing requires it. */
+  legalReviewed    Boolean       @default(false)
+  /** Turns off automatic keyword links for this article only. */
+  autoLinkDisabled Boolean       @default(false)
   publishedAt      DateTime?
   createdAt        DateTime      @default(now())
   updatedAt        DateTime      @updatedAt
 
   @@index([status, publishedAt])
+}
+
+enum KeywordKind {
+  TOPIC
+  SITE_PAGE
+  EXTERNAL
+}
+
+/** A keyword: auto-linked in articles, and (for TOPIC) has its own page listing related articles. */
+model Keyword {
+  id            String      @id @default(cuid())
+  slug          String      @unique
+  termAr        String
+  termEn        String
+  variantsAr    String[]    @default([])
+  variantsEn    String[]    @default([])
+  titleAr       String?
+  titleEn       String?
+  descriptionAr String?
+  descriptionEn String?
+  kind          KeywordKind @default(TOPIC)
+  pagePath      String?
+  externalUrl   String?
+  enabled       Boolean     @default(true)
+  autoLink      Boolean     @default(true)
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
 }
 
 model HomeSection {

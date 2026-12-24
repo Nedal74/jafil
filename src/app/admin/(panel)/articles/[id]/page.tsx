@@ -1,11 +1,16 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { ActionForm, ConfirmAction, SelectField, SubmitButton, TextArea, TextField } from "@/components/admin/forms";
+import { ActionForm, Checkbox, ConfirmAction, SelectField, SubmitButton, TextArea, TextField } from "@/components/admin/forms";
+import { ArticleBodyEditor } from "@/components/admin/ArticleBodyEditor";
 import { MediaField } from "@/components/admin/MediaField";
+import { SeoPreview } from "@/components/admin/SeoPreview";
 import { PageHeader, Panel } from "@/components/admin/ui";
 import { options, PUBLISH_LABELS } from "@/lib/admin/labels";
+import { can } from "@/lib/auth/permissions";
 import { requireUser } from "@/lib/auth/session";
+import { getKeywordRules } from "@/lib/cms/keywords";
+import { getLinkTargets } from "@/lib/cms/targets";
 import { prisma } from "@/lib/db";
 import { deleteArticle, saveArticle } from "../actions";
 
@@ -18,10 +23,12 @@ function toLocalInput(d: Date | null | undefined) {
 }
 
 export default async function ArticleEditor({ params }: { params: Promise<{ id: string }> }) {
-  await requireUser("articles.manage");
+  const user = await requireUser("articles.manage");
+  const canReview = can(user.role, "articles.review");
   const { id } = await params;
   const a = id === "new" ? null : await prisma.article.findUnique({ where: { id }, include: { coverImage: true } });
   if (id !== "new" && !a) notFound();
+  const [targets, rulesAr, rulesEn] = await Promise.all([getLinkTargets(), getKeywordRules("ar"), getKeywordRules("en")]);
   return (
     <>
       <PageHeader
@@ -38,8 +45,20 @@ export default async function ArticleEditor({ params }: { params: Promise<{ id: 
             <TextField name="slugEn" label="الرابط (إنجليزي)" defaultValue={a?.slugEn} dir="ltr" />
             <TextArea name="excerptAr" label="المقتطف (عربي)" defaultValue={a?.excerptAr} rows={2} />
             <TextArea name="excerptEn" label="المقتطف (إنجليزي)" defaultValue={a?.excerptEn} rows={2} dir="ltr" />
-            <TextArea name="bodyAr" label="النص (عربي)" defaultValue={a?.bodyAr} rows={14} hint='افصل الفقرات بسطر فارغ. "## " لعنوان فرعي و"- " لعناصر القائمة.' />
-            <TextArea name="bodyEn" label="النص (إنجليزي)" defaultValue={a?.bodyEn} rows={14} dir="ltr" />
+          </div>
+          <div className="mt-6">
+            <ArticleBodyEditor
+              nameAr="bodyAr"
+              nameEn="bodyEn"
+              defaultAr={a?.bodyAr ?? ""}
+              defaultEn={a?.bodyEn ?? ""}
+              targets={targets}
+              rulesAr={rulesAr}
+              rulesEn={rulesEn}
+            />
+          </div>
+          <div className="mt-4">
+            <Checkbox name="autoLinkDisabled" label="إيقاف الربط التلقائي للكلمات المفتاحية في هذا المقال" defaultChecked={a?.autoLinkDisabled ?? false} />
           </div>
         </Panel>
         <Panel title="النشر والوسائط وSEO">
@@ -47,11 +66,22 @@ export default async function ArticleEditor({ params }: { params: Promise<{ id: 
             <SelectField name="status" label="الحالة" defaultValue={a?.status ?? "DRAFT"} options={options(PUBLISH_LABELS)} />
             <TextField name="publishedAt" label="تاريخ النشر" type="datetime-local" defaultValue={toLocalInput(a?.publishedAt)} hint="تاريخ مستقبلي = نشر مجدول" />
             <MediaField name="coverImageId" label="صورة الغلاف" defaultValue={a?.coverImage} />
-            <div />
+            <div className="rounded-xl bg-sand/40 p-4 text-sm">
+              {canReview ? (
+                <Checkbox name="legalReviewed" label="تمت مراجعته من المحامي" defaultChecked={a?.legalReviewed ?? false} hint="لا يُنشر المقال إلا بعد تفعيل هذه العلامة" />
+              ) : (
+                <p className="text-muted">
+                  المراجعة القانونية: {a?.legalReviewed ? "تمت المراجعة ✓" : "لم تتم بعد. لا يُنشر المقال قبل اعتمادها من صاحب الصلاحية."}
+                </p>
+              )}
+            </div>
             <TextField name="seoTitleAr" label="عنوان SEO (عربي)" defaultValue={a?.seoTitleAr} maxLength={70} />
             <TextField name="seoTitleEn" label="عنوان SEO (إنجليزي)" defaultValue={a?.seoTitleEn} maxLength={70} dir="ltr" />
             <TextArea name="seoDescriptionAr" label="الوصف (عربي)" defaultValue={a?.seoDescriptionAr} rows={2} maxLength={170} />
             <TextArea name="seoDescriptionEn" label="الوصف (إنجليزي)" defaultValue={a?.seoDescriptionEn} rows={2} maxLength={170} dir="ltr" />
+          </div>
+          <div className="mt-6">
+            <SeoPreview />
           </div>
         </Panel>
         <div className="flex items-center justify-between">

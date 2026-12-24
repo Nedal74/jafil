@@ -6,6 +6,7 @@ export const PERMISSIONS = [
   "projects.manage",
   "units.manage",
   "articles.manage",
+  "articles.review", // legal review sign-off required before publishing
   "media.manage",
   "seo.manage",
   "integrations.manage",
