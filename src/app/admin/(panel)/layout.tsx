@@ -15,6 +15,7 @@ const NAV: { href: string; label: string; icon: string; perm: Permission }[] = [
   { href: "/admin/units", label: "مخزون الوحدات", icon: "grid", perm: "units.manage" },
   { href: "/admin/property-types", label: "أنواع العقار", icon: "tags", perm: "projects.manage" },
   { href: "/admin/articles", label: "الأخبار والمقالات", icon: "newspaper", perm: "articles.manage" },
+  { href: "/admin/keywords", label: "الكلمات المفتاحية", icon: "tags", perm: "articles.manage" },
   { href: "/admin/homepage", label: "الصفحة الرئيسية", icon: "layout", perm: "content.manage" },
   { href: "/admin/company", label: "الشركة وكلمة الرئيس", icon: "info", perm: "content.manage" },
   { href: "/admin/contact", label: "التواصل والشبكات", icon: "phone", perm: "content.manage" },

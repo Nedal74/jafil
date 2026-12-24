@@ -6,6 +6,7 @@ import { z } from "zod";
 
 import { fail, fdObject, guarded, ok, zf } from "@/lib/admin/action";
 import { audit } from "@/lib/audit";
+import { can } from "@/lib/auth/permissions";
 import { prisma } from "@/lib/db";
 import { recordSlugRedirects } from "@/lib/redirects";
 import { slugify } from "@/lib/utils";
@@ -26,6 +27,7 @@ const schema = z.object({
   seoTitleEn: zf.optText(70),
   seoDescriptionAr: zf.optText(170),
   seoDescriptionEn: zf.optText(170),
+  autoLinkDisabled: zf.bool(),
 });
 
 export const saveArticle = guarded("articles.manage", async (user, _prev: unknown, fd: FormData) => {
@@ -35,17 +37,23 @@ export const saveArticle = guarded("articles.manage", async (user, _prev: unknow
   if (!raw.slugEn?.trim() && raw.titleEn) raw.slugEn = slugify(raw.titleEn);
   const d = schema.parse(raw);
   const publishedAt = d.status === "PUBLISHED" ? d.publishedAt ?? new Date() : d.publishedAt;
+  const existing = id ? await prisma.article.findUnique({ where: { id } }) : null;
+  if (id && !existing) return fail("المقال غير موجود");
 
-  if (id) {
-    const existing = await prisma.article.findUnique({ where: { id } });
-    if (!existing) return fail("المقال غير موجود");
-    await prisma.article.update({ where: { id }, data: { ...d, publishedAt } });
+  // Legal sign-off: only reviewers can set the mark; everyone else keeps the stored value.
+  const legalReviewed = can(user.role, "articles.review") ? fd.get("legalReviewed") === "on" : (existing?.legalReviewed ?? false);
+  if (d.status === "PUBLISHED" && !legalReviewed) {
+    return fail("لا يمكن نشر المقال قبل اعتماد المراجعة القانونية (يلزم صلاحية المراجعة)");
+  }
+
+  if (existing) {
+    await prisma.article.update({ where: { id: existing.id }, data: { ...d, legalReviewed, publishedAt } });
     if (existing.status === "PUBLISHED") await recordSlugRedirects(existing, d, "news");
-    await audit({ userId: user.id, action: "update", entity: "article", entityId: id, summary: d.titleAr });
+    await audit({ userId: user.id, action: "update", entity: "article", entityId: existing.id, summary: d.titleAr });
     revalidatePath("/", "layout");
     return ok();
   }
-  const a = await prisma.article.create({ data: { ...d, publishedAt } });
+  const a = await prisma.article.create({ data: { ...d, legalReviewed, publishedAt } });
   await audit({ userId: user.id, action: "create", entity: "article", entityId: a.id, summary: d.titleAr });
   revalidatePath("/", "layout");
   redirect(`/admin/articles/${a.id}`);
