@@ -4,6 +4,7 @@ import { useMemo, useRef, useState } from "react";
 
 import { findKeywordHits, renderMarkdown, readingMinutes, type KeywordRule } from "@/lib/cms/markdown";
 import { checkLinks, normalizeLinks } from "@/lib/cms/links";
+import { pastedHtmlToMarkdown } from "@/lib/cms/paste";
 import type { LinkTarget } from "@/lib/cms/targets";
 import { cn } from "@/lib/utils";
 
@@ -117,6 +118,21 @@ function LangEditor({
     edit(value.slice(0, s) + md + value.slice(e), s + md.length, s + md.length);
   }
 
+  /** Pasting from a website, Google Docs or Word keeps links, headings, bold text and lists. */
+  function onPaste(e: React.ClipboardEvent<HTMLTextAreaElement>) {
+    const html = e.clipboardData.getData("text/html");
+    if (!html) return;
+    const md = pastedHtmlToMarkdown(html);
+    if (!md) return;
+    e.preventDefault();
+    const { s, e: end } = sel();
+    const before = value.slice(0, s);
+    const sep = before && !before.endsWith("\n\n") ? (before.endsWith("\n") ? "\n" : "\n\n") : "";
+    const next = before + sep + md + "\n\n" + value.slice(end);
+    const caret = before.length + sep.length + md.length;
+    edit(next, caret, caret);
+  }
+
   function insertImage() {
     const url = window.prompt("رابط الصورة (https://... أو /media/...)")?.trim();
     if (!url || !/^(https?:\/\/|\/)/.test(url)) return;
@@ -191,6 +207,8 @@ function LangEditor({
           name={name}
           value={value}
           onChange={(e) => setValue(e.target.value)}
+          onPaste={onPaste}
+          placeholder={locale === "ar" ? "اكتب المقال أو الصق المحتوى هنا، والروابط والعناوين تفضل زي ما هي" : "Write or paste the article here; links and headings are kept"}
           dir={dir}
           rows={18}
           className={cn("field leading-7", mode === "preview" && "hidden")}

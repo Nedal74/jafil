@@ -114,3 +114,14 @@
   text-decoration: underline dotted;
   text-underline-offset: 4px;
 }
+
+/* Links inside article bodies (editor preview and public page): coloured, dotted underline like the reference CMS. */
+.prose-body a {
+  color: var(--color-navy, #1f3a5f);
+  text-decoration: underline dotted;
+  text-decoration-color: currentColor;
+  text-underline-offset: 4px;
+}
+.prose-body a:hover {
+  text-decoration-style: solid;
+}
