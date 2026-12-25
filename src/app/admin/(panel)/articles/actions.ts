@@ -7,6 +7,8 @@ import { z } from "zod";
 import { fail, fdObject, guarded, ok, zf } from "@/lib/admin/action";
 import { audit } from "@/lib/audit";
 import { can } from "@/lib/auth/permissions";
+import { checkLinks, normalizeLinks } from "@/lib/cms/links";
+import { getValidInternalPaths, siteHosts } from "@/lib/cms/targets";
 import { prisma } from "@/lib/db";
 import { recordSlugRedirects } from "@/lib/redirects";
 import { slugify } from "@/lib/utils";
@@ -35,7 +37,25 @@ export const saveArticle = guarded("articles.manage", async (user, _prev: unknow
   const raw = fdObject(fd);
   if (!raw.slugAr?.trim() && raw.titleAr) raw.slugAr = slugify(raw.titleAr);
   if (!raw.slugEn?.trim() && raw.titleEn) raw.slugEn = slugify(raw.titleEn);
-  const d = schema.parse(raw);
+  const parsed = schema.parse(raw);
+  // Links: absolute links to this site become relative, then every internal link must point to a live page.
+  const hosts = siteHosts();
+  const d = {
+    ...parsed,
+    bodyAr: normalizeLinks(parsed.bodyAr ?? "", hosts),
+    bodyEn: normalizeLinks(parsed.bodyEn ?? "", hosts),
+  };
+  if (d.status === "PUBLISHED") {
+    const valid = await getValidInternalPaths();
+    const issues = [
+      ...checkLinks(d.bodyAr, valid, hosts).map((i) => ({ ...i, lang: "عربي" })),
+      ...checkLinks(d.bodyEn, valid, hosts).map((i) => ({ ...i, lang: "English" })),
+    ];
+    if (issues.length) {
+      const first = issues.slice(0, 5).map((i) => `• ${i.lang} سطر ${i.line}: ${i.reason} (${i.text})`).join("\n");
+      return fail(`لا يمكن النشر قبل إصلاح الروابط:\n${first}${issues.length > 5 ? `\n… و${issues.length - 5} أخرى` : ""}`);
+    }
+  }
   const publishedAt = d.status === "PUBLISHED" ? d.publishedAt ?? new Date() : d.publishedAt;
   const existing = id ? await prisma.article.findUnique({ where: { id } }) : null;
   if (id && !existing) return fail("المقال غير موجود");
