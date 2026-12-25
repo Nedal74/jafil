@@ -114,3 +114,13 @@
   text-decoration: underline dotted;
   text-underline-offset: 4px;
 }
+
+/* Links inside article bodies (editor preview and public page): blue and underlined, as in the Google Docs source. */
+.prose-body a {
+  color: #1155cc;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.prose-body a:hover {
+  color: #0b3d91;
+}
