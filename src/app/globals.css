@@ -115,13 +115,12 @@
   text-underline-offset: 4px;
 }
 
-/* Links inside article bodies (editor preview and public page): coloured, dotted underline like the reference CMS. */
+/* Links inside article bodies (editor preview and public page): blue and underlined, as in the Google Docs source. */
 .prose-body a {
-  color: var(--color-navy, #1f3a5f);
-  text-decoration: underline dotted;
-  text-decoration-color: currentColor;
-  text-underline-offset: 4px;
+  color: #1155cc;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .prose-body a:hover {
-  text-decoration-style: solid;
+  color: #0b3d91;
 }
