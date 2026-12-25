@@ -43,3 +43,27 @@ export async function getLinkTargets(): Promise<LinkTarget[]> {
     ...SITE_PAGES.map((s) => ({ group: "pages" as const, labelAr: s.labelAr, labelEn: s.labelEn, hrefAr: `/ar${s.path}`, hrefEn: `/en${s.path}` })),
   ];
 }
+
+/** Every internal path that exists on the live site right now (published items, site pages, topic pages, homepages). */
+export async function getValidInternalPaths(): Promise<string[]> {
+  const [targets, topics] = await Promise.all([
+    getLinkTargets(),
+    prisma.keyword.findMany({ where: { enabled: true, kind: "TOPIC" }, select: { slug: true } }),
+  ]);
+  return [
+    "/ar",
+    "/en",
+    ...targets.flatMap((t) => [t.hrefAr, t.hrefEn]),
+    ...topics.flatMap((k) => [`/ar/topics/${encodeURIComponent(k.slug)}`, `/en/topics/${encodeURIComponent(k.slug)}`]),
+  ];
+}
+
+/** Hostnames that count as "this site" for link normalisation. */
+export function siteHosts(): string[] {
+  try {
+    const h = new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://aljafil.com").hostname;
+    return [h];
+  } catch {
+    return ["aljafil.com"];
+  }
+}

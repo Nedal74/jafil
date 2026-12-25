@@ -10,7 +10,7 @@ import { options, PUBLISH_LABELS } from "@/lib/admin/labels";
 import { can } from "@/lib/auth/permissions";
 import { requireUser } from "@/lib/auth/session";
 import { getKeywordRules } from "@/lib/cms/keywords";
-import { getLinkTargets } from "@/lib/cms/targets";
+import { getLinkTargets, getValidInternalPaths, siteHosts } from "@/lib/cms/targets";
 import { prisma } from "@/lib/db";
 import { deleteArticle, saveArticle } from "../actions";
 
@@ -28,7 +28,7 @@ export default async function ArticleEditor({ params }: { params: Promise<{ id: 
   const { id } = await params;
   const a = id === "new" ? null : await prisma.article.findUnique({ where: { id }, include: { coverImage: true } });
   if (id !== "new" && !a) notFound();
-  const [targets, rulesAr, rulesEn] = await Promise.all([getLinkTargets(), getKeywordRules("ar"), getKeywordRules("en")]);
+  const [targets, rulesAr, rulesEn, validPaths] = await Promise.all([getLinkTargets(), getKeywordRules("ar"), getKeywordRules("en"), getValidInternalPaths()]);
   return (
     <>
       <PageHeader
@@ -55,6 +55,8 @@ export default async function ArticleEditor({ params }: { params: Promise<{ id: 
               targets={targets}
               rulesAr={rulesAr}
               rulesEn={rulesEn}
+              validPaths={validPaths}
+              siteHosts={siteHosts()}
             />
           </div>
           <div className="mt-4">

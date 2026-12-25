@@ -3,6 +3,7 @@
 import { useMemo, useRef, useState } from "react";
 
 import { findKeywordHits, renderMarkdown, readingMinutes, type KeywordRule } from "@/lib/cms/markdown";
+import { checkLinks, normalizeLinks } from "@/lib/cms/links";
 import type { LinkTarget } from "@/lib/cms/targets";
 import { cn } from "@/lib/utils";
 
@@ -14,6 +15,8 @@ type Props = {
   targets: LinkTarget[];
   rulesAr: KeywordRule[];
   rulesEn: KeywordRule[];
+  validPaths: string[];
+  siteHosts: string[];
 };
 
 /** Bilingual body editor: one tab per language, both submitted with the form. */
@@ -35,8 +38,8 @@ export function ArticleBodyEditor(p: Props) {
           </button>
         ))}
       </div>
-      <LangEditor name={p.nameAr} defaultValue={p.defaultAr} locale="ar" targets={p.targets} rules={p.rulesAr} hidden={lang !== "ar"} />
-      <LangEditor name={p.nameEn} defaultValue={p.defaultEn} locale="en" targets={p.targets} rules={p.rulesEn} hidden={lang !== "en"} />
+      <LangEditor name={p.nameAr} defaultValue={p.defaultAr} locale="ar" targets={p.targets} rules={p.rulesAr} validPaths={p.validPaths} siteHosts={p.siteHosts} hidden={lang !== "ar"} />
+      <LangEditor name={p.nameEn} defaultValue={p.defaultEn} locale="en" targets={p.targets} rules={p.rulesEn} validPaths={p.validPaths} siteHosts={p.siteHosts} hidden={lang !== "en"} />
     </div>
   );
 }
@@ -49,6 +52,8 @@ function LangEditor({
   locale,
   targets,
   rules,
+  validPaths,
+  siteHosts,
   hidden,
 }: {
   name: string;
@@ -56,6 +61,8 @@ function LangEditor({
   locale: "ar" | "en";
   targets: LinkTarget[];
   rules: KeywordRule[];
+  validPaths: string[];
+  siteHosts: string[];
   hidden: boolean;
 }) {
   const ref = useRef<HTMLTextAreaElement>(null);
@@ -63,7 +70,10 @@ function LangEditor({
   const [mode, setMode] = useState<Mode>("split");
   const dir = locale === "ar" ? "rtl" : "ltr";
 
-  const parsed = useMemo(() => renderMarkdown(value, { keywords: rules }), [value, rules]);
+  // Preview uses the same normalisation as the server, so what you see is what gets published.
+  const normalized = useMemo(() => normalizeLinks(value, siteHosts), [value, siteHosts]);
+  const parsed = useMemo(() => renderMarkdown(normalized, { keywords: rules }), [normalized, rules]);
+  const linkIssues = useMemo(() => checkLinks(value, validPaths, siteHosts), [value, validPaths, siteHosts]);
   const found = useMemo(() => rules.filter((r) => findKeywordHits(value, r.terms).length > 0).map((r) => r.terms[0]!), [value, rules]);
   const words = value.trim() ? value.trim().split(/\s+/).length : 0;
 
@@ -190,6 +200,17 @@ function LangEditor({
           <div dir={dir} className="prose-body max-h-[70vh] overflow-auto rounded-xl border border-black/10 bg-white p-5" dangerouslySetInnerHTML={{ __html: parsed.html || "<p class=\"text-muted\">لا يوجد نص للمعاينة</p>" }} />
         )}
       </div>
+
+      {linkIssues.length > 0 && (
+        <div role="alert" className="rounded-xl border border-red-300 bg-red-50 p-4 text-sm text-red-800">
+          <p className="font-medium">روابط تحتاج إصلاحاً قبل النشر ({linkIssues.length})</p>
+          <ul className="mt-2 list-disc space-y-1 ps-5">
+            {linkIssues.slice(0, 8).map((i, n) => (
+              <li key={n}>سطر {i.line}: {i.reason} <span className="text-red-600">({i.text})</span></li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       <p className="text-xs text-muted">
         الصيغة: <code dir="ltr">## عنوان</code> · <code dir="ltr">**عريض**</code> · <code dir="ltr">- قائمة</code> · <code dir="ltr">&gt; اقتباس</code> · <code dir="ltr">[نص](رابط)</code>. افصل الفقرات بسطر فارغ.
